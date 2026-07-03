@@ -1,0 +1,686 @@
+--[[
+  Adopt Me - Визуальный симулятор (ТОЛЬКО ДЛЯ ТЕБЯ)
+  Компактное меню, фейк-петы, замена ников
+]]
+
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
+
+-- ======================== НАСТРОЙКИ ========================
+local FAKE_PETS = {
+    -- Легендарные
+    "Shadow Dragon", "Frost Dragon", "Giraffe", "Bat Dragon",
+    "Parrot", "Owl", "Crow", "Evil Unicorn", "Dragon",
+    "Unicorn", "Kangaroo", "Turtle", "Albino Monkey",
+    "King Monkey", "Arctic Reindeer", "Queen Bee",
+    "Golden Penguin", "Ninja Monkey", "Diamond Unicorn",
+    "Diamond Dragon", "Diamond Griffin",
+    -- Ультра редкие
+    "Hedgehog", "Dalmatian", "Lion", "Blue Dog",
+    "Pink Cat", "Elephant", "Hyena", "Crocodile",
+    "Platypus", "Brown Bear", "Polar Bear",
+    "Swan", "Snowy Owl", "Yeti", "Skeleton Dog",
+    "Ghost Bunny", "Albino Bat", "Bee", "Business Monkey",
+    "Clownfish", "Cow", "Pig", "Turkey"
+}
+
+-- ======================== ГЛАВНОЕ МЕНЮ ========================
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "AdoptMeVisual"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = Player:WaitForChild("PlayerGui")
+
+-- ОСНОВНОЕ ОКНО (тонкое, высокое)
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 300, 0, 400)
+mainFrame.Position = UDim2.new(0.5, -150, 0.5, -200)
+mainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 20)
+mainFrame.BackgroundTransparency = 0.05
+mainFrame.BorderSizePixel = 1
+mainFrame.BorderColor3 = Color3.fromRGB(100, 150, 255)
+mainFrame.ClipsDescendants = true
+mainFrame.Parent = screenGui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = mainFrame
+
+-- ======================== ЗАГОЛОВОК С КНОПКОЙ СКРЫТИЯ ========================
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 35)
+header.Position = UDim2.new(0, 0, 0, 0)
+header.BackgroundColor3 = Color3.fromRGB(30, 20, 50)
+header.BackgroundTransparency = 0.3
+header.Parent = mainFrame
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 10)
+headerCorner.Parent = header
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(0.8, 0, 1, 0)
+titleLabel.Position = UDim2.new(0, 10, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "🌟 Adopt Me Visual"
+titleLabel.TextColor3 = Color3.fromRGB(200, 200, 255)
+titleLabel.TextSize = 14
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.Parent = header
+
+-- Кнопка скрытия/показа
+local hideBtn = Instance.new("TextButton")
+hideBtn.Size = UDim2.new(0, 25, 0, 25)
+hideBtn.Position = UDim2.new(1, -30, 0, 5)
+hideBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+hideBtn.BackgroundTransparency = 0.3
+hideBtn.Text = "−"
+hideBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+hideBtn.TextSize = 16
+hideBtn.Font = Enum.Font.GothamBold
+hideBtn.Parent = header
+
+local hideCorner = Instance.new("UICorner")
+hideCorner.CornerRadius = UDim.new(1, 0)
+hideCorner.Parent = hideBtn
+
+local isHidden = false
+
+hideBtn.MouseButton1Click:Connect(function()
+    isHidden = not isHidden
+    if isHidden then
+        mainFrame:TweenSize(UDim2.new(0, 300, 0, 35), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.3, true)
+        hideBtn.Text = "+"
+        hideBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+    else
+        mainFrame:TweenSize(UDim2.new(0, 300, 0, 400), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.3, true)
+        hideBtn.Text = "−"
+        hideBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+    end
+end)
+
+-- ======================== ВКЛАДКИ ========================
+local tabFrame = Instance.new("Frame")
+tabFrame.Size = UDim2.new(1, 0, 0, 30)
+tabFrame.Position = UDim2.new(0, 0, 0, 35)
+tabFrame.BackgroundTransparency = 1
+tabFrame.Parent = mainFrame
+
+local tabs = {"📝 Ники", "🐉 Петы", "📊 Лицензия"}
+local currentTab = "📝 Ники"
+local tabButtons = {}
+
+for i, tabName in ipairs(tabs) do
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1/3, -2, 1, 0)
+    btn.Position = UDim2.new((i-1)/3, 1, 0, 0)
+    btn.BackgroundColor3 = Color3.fromRGB(20, 15, 35)
+    btn.BackgroundTransparency = 0.5
+    btn.Text = tabName
+    btn.TextColor3 = Color3.fromRGB(180, 180, 200)
+    btn.TextSize = 12
+    btn.Font = Enum.Font.GothamMedium
+    btn.Parent = tabFrame
+    
+    local btnCorner = Instance.new("UICorner")
+    btnCorner.CornerRadius = UDim.new(0, 6)
+    btnCorner.Parent = btn
+    
+    tabButtons[tabName] = btn
+end
+
+-- ======================== КОНТЕЙНЕР ВКЛАДОК ========================
+local contentContainer = Instance.new("Frame")
+contentContainer.Size = UDim2.new(1, -10, 1, -75)
+contentContainer.Position = UDim2.new(0, 5, 0, 68)
+contentContainer.BackgroundTransparency = 1
+contentContainer.Parent = mainFrame
+
+-- ======================== ВКЛАДКА 1: НИКИ ========================
+local nickTab = Instance.new("Frame")
+nickTab.Size = UDim2.new(1, 0, 1, 0)
+nickTab.Position = UDim2.new(0, 0, 0, 0)
+nickTab.BackgroundTransparency = 1
+nickTab.Parent = contentContainer
+
+-- Первая строка: чей ник заменяем
+local nickLabel1 = Instance.new("TextLabel")
+nickLabel1.Size = UDim2.new(1, 0, 0, 20)
+nickLabel1.Position = UDim2.new(0, 0, 0, 0)
+nickLabel1.BackgroundTransparency = 1
+nickLabel1.Text = "👤 Заменить ник игрока:"
+nickLabel1.TextColor3 = Color3.fromRGB(200, 200, 255)
+nickLabel1.TextSize = 12
+nickLabel1.TextXAlignment = Enum.TextXAlignment.Left
+nickLabel1.Font = Enum.Font.GothamMedium
+nickLabel1.Parent = nickTab
+
+local nickInput1 = Instance.new("TextBox")
+nickInput1.Size = UDim2.new(0.75, -5, 0, 30)
+nickInput1.Position = UDim2.new(0, 0, 0.06, 0)
+nickInput1.BackgroundColor3 = Color3.fromRGB(30, 25, 45)
+nickInput1.BackgroundTransparency = 0.4
+nickInput1.PlaceholderText = "Введите ник..."
+nickInput1.Text = ""
+nickInput1.TextColor3 = Color3.fromRGB(255, 255, 255)
+nickInput1.TextSize = 13
+nickInput1.Font = Enum.Font.GothamMedium
+nickInput1.Parent = nickTab
+
+local nickCorner1 = Instance.new("UICorner")
+nickCorner1.CornerRadius = UDim.new(0, 6)
+nickCorner1.Parent = nickInput1
+
+-- Стрелочка для выбора из игроков
+local arrowBtn1 = Instance.new("TextButton")
+arrowBtn1.Size = UDim2.new(0, 30, 0, 30)
+arrowBtn1.Position = UDim2.new(0.78, 0, 0.06, 0)
+arrowBtn1.BackgroundColor3 = Color3.fromRGB(50, 100, 200)
+arrowBtn1.BackgroundTransparency = 0.3
+arrowBtn1.Text = "▼"
+arrowBtn1.TextColor3 = Color3.fromRGB(255, 255, 255)
+arrowBtn1.TextSize = 16
+arrowBtn1.Font = Enum.Font.GothamBold
+arrowBtn1.Parent = nickTab
+
+local arrowCorner1 = Instance.new("UICorner")
+arrowCorner1.CornerRadius = UDim.new(0, 6)
+arrowCorner1.Parent = arrowBtn1
+
+-- Вторая строка: на кого заменяем
+local nickLabel2 = Instance.new("TextLabel")
+nickLabel2.Size = UDim2.new(1, 0, 0, 20)
+nickLabel2.Position = UDim2.new(0, 0, 0.2, 0)
+nickLabel2.BackgroundTransparency = 1
+nickLabel2.Text = "🔄 На ник:"
+nickLabel2.TextColor3 = Color3.fromRGB(200, 200, 255)
+nickLabel2.TextSize = 12
+nickLabel2.TextXAlignment = Enum.TextXAlignment.Left
+nickLabel2.Font = Enum.Font.GothamMedium
+nickLabel2.Parent = nickTab
+
+local nickInput2 = Instance.new("TextBox")
+nickInput2.Size = UDim2.new(0.75, -5, 0, 30)
+nickInput2.Position = UDim2.new(0, 0, 0.26, 0)
+nickInput2.BackgroundColor3 = Color3.fromRGB(30, 25, 45)
+nickInput2.BackgroundTransparency = 0.4
+nickInput2.PlaceholderText = "Введите новый ник..."
+nickInput2.Text = ""
+nickInput2.TextColor3 = Color3.fromRGB(255, 255, 255)
+nickInput2.TextSize = 13
+nickInput2.Font = Enum.Font.GothamMedium
+nickInput2.Parent = nickTab
+
+local nickCorner2 = Instance.new("UICorner")
+nickCorner2.CornerRadius = UDim.new(0, 6)
+nickCorner2.Parent = nickInput2
+
+local arrowBtn2 = Instance.new("TextButton")
+arrowBtn2.Size = UDim2.new(0, 30, 0, 30)
+arrowBtn2.Position = UDim2.new(0.78, 0, 0.26, 0)
+arrowBtn2.BackgroundColor3 = Color3.fromRGB(50, 100, 200)
+arrowBtn2.BackgroundTransparency = 0.3
+arrowBtn2.Text = "▼"
+arrowBtn2.TextColor3 = Color3.fromRGB(255, 255, 255)
+arrowBtn2.TextSize = 16
+arrowBtn2.Font = Enum.Font.GothamBold
+arrowBtn2.Parent = nickTab
+
+local arrowCorner2 = Instance.new("UICorner")
+arrowCorner2.CornerRadius = UDim.new(0, 6)
+arrowCorner2.Parent = arrowBtn2
+
+-- Кнопка "Применить"
+local applyNickBtn = Instance.new("TextButton")
+applyNickBtn.Size = UDim2.new(1, -10, 0, 30)
+applyNickBtn.Position = UDim2.new(0, 5, 0.5, 0)
+applyNickBtn.BackgroundColor3 = Color3.fromRGB(0, 150, 100)
+applyNickBtn.BackgroundTransparency = 0.3
+applyNickBtn.Text = "✅ Применить замену"
+applyNickBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+applyNickBtn.TextSize = 13
+applyNickBtn.Font = Enum.Font.GothamBold
+applyNickBtn.Parent = nickTab
+
+local applyCorner = Instance.new("UICorner")
+applyCorner.CornerRadius = UDim.new(0, 8)
+applyCorner.Parent = applyNickBtn
+
+-- Статус замены
+local nickStatus = Instance.new("TextLabel")
+nickStatus.Size = UDim2.new(1, 0, 0, 20)
+nickStatus.Position = UDim2.new(0, 0, 0.65, 0)
+nickStatus.BackgroundTransparency = 1
+nickStatus.Text = "🟢 Готово"
+nickStatus.TextColor3 = Color3.fromRGB(100, 255, 100)
+nickStatus.TextSize = 12
+nickStatus.Font = Enum.Font.GothamMedium
+nickStatus.Parent = nickTab
+
+-- Переменные для замены ников
+local replacedPlayer = nil
+local newNick = nil
+
+-- Функция создания меню выбора игроков
+local function createPlayerDropdown(button, inputBox)
+    local dropdown = Instance.new("Frame")
+    dropdown.Size = UDim2.new(0.8, 0, 0, 100)
+    dropdown.Position = UDim2.new(0.1, 0, 0.1, 0)
+    dropdown.BackgroundColor3 = Color3.fromRGB(20, 20, 40)
+    dropdown.BackgroundTransparency = 0.1
+    dropdown.BorderSizePixel = 1
+    dropdown.BorderColor3 = Color3.fromRGB(100, 150, 255)
+    dropdown.Visible = true
+    dropdown.ZIndex = 100
+    dropdown.Parent = mainFrame
+    
+    local dropCorner = Instance.new("UICorner")
+    dropCorner.CornerRadius = UDim.new(0, 8)
+    dropCorner.Parent = dropdown
+    
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1, -10, 1, -10)
+    scroll.Position = UDim2.new(0, 5, 0, 5)
+    scroll.BackgroundTransparency = 1
+    scroll.ScrollBarThickness = 4
+    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    scroll.Parent = dropdown
+    
+    local yOffset = 5
+    local players = Players:GetPlayers()
+    table.sort(players, function(a, b) return a.Name < b.Name end)
+    
+    for _, player in ipairs(players) do
+        local playerBtn = Instance.new("TextButton")
+        playerBtn.Size = UDim2.new(1, -10, 0, 25)
+        playerBtn.Position = UDim2.new(0, 5, 0, yOffset)
+        playerBtn.BackgroundColor3 = Color3.fromRGB(40, 35, 60)
+        playerBtn.BackgroundTransparency = 0.3
+        playerBtn.Text = player.Name
+        playerBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        playerBtn.TextSize = 12
+        playerBtn.Font = Enum.Font.GothamMedium
+        playerBtn.Parent = scroll
+        
+        local pCorner = Instance.new("UICorner")
+        pCorner.CornerRadius = UDim.new(0, 4)
+        pCorner.Parent = playerBtn
+        
+        playerBtn.MouseButton1Click:Connect(function()
+            inputBox.Text = player.Name
+            dropdown:Destroy()
+        end)
+        
+        yOffset = yOffset + 28
+    end
+    
+    scroll.CanvasSize = UDim2.new(0, 0, 0, yOffset + 5)
+    
+    -- Закрытие при клике вне
+    local closeFunc
+    closeFunc = game:GetService("UserInputService").InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            local mousePos = input.Position
+            local absPos = dropdown.AbsolutePosition
+            local absSize = dropdown.AbsoluteSize
+            if mousePos.X < absPos.X or mousePos.X > absPos.X + absSize.X or
+               mousePos.Y < absPos.Y or mousePos.Y > absPos.Y + absSize.Y then
+                dropdown:Destroy()
+                closeFunc:Disconnect()
+            end
+        end
+    end)
+end
+
+arrowBtn1.MouseButton1Click:Connect(function()
+    if #Players:GetPlayers() > 0 then
+        createPlayerDropdown(arrowBtn1, nickInput1)
+    end
+end)
+
+arrowBtn2.MouseButton1Click:Connect(function()
+    if #Players:GetPlayers() > 0 then
+        createPlayerDropdown(arrowBtn2, nickInput2)
+    end
+end)
+
+-- Применение замены ников
+applyNickBtn.MouseButton1Click:Connect(function()
+    local name1 = nickInput1.Text
+    local name2 = nickInput2.Text
+    
+    if name1 == "" or name2 == "" then
+        nickStatus.Text = "❌ Введите оба ника!"
+        nickStatus.TextColor3 = Color3.fromRGB(255, 50, 50)
+        task.wait(1.5)
+        nickStatus.Text = "🟢 Готово"
+        nickStatus.TextColor3 = Color3.fromRGB(100, 255, 100)
+        return
+    end
+    
+    replacedPlayer = name1
+    newNick = name2
+    nickStatus.Text = "✅ " .. name1 .. " → " .. name2
+    nickStatus.TextColor3 = Color3.fromRGB(100, 255, 100)
+end)
+
+-- ======================== ВКЛАДКА 2: ПЕТЫ ========================
+local petTab = Instance.new("Frame")
+petTab.Size = UDim2.new(1, 0, 1, 0)
+petTab.Position = UDim2.new(0, 0, 0, 0)
+petTab.BackgroundTransparency = 1
+petTab.Visible = false
+petTab.Parent = contentContainer
+
+local petStatus = Instance.new("TextLabel")
+petStatus.Size = UDim2.new(1, 0, 0, 30)
+petStatus.Position = UDim2.new(0, 0, 0, 0)
+petStatus.BackgroundTransparency = 1
+petStatus.Text = "📦 Нажми кнопку для спавна всех петов"
+petStatus.TextColor3 = Color3.fromRGB(200, 200, 255)
+petStatus.TextSize = 13
+petStatus.Font = Enum.Font.GothamMedium
+petStatus.Parent = petTab
+
+local addAllBtn = Instance.new("TextButton")
+addAllBtn.Size = UDim2.new(1, -20, 0, 40)
+addAllBtn.Position = UDim2.new(0, 10, 0.1, 0)
+addAllBtn.BackgroundColor3 = Color3.fromRGB(200, 100, 255)
+addAllBtn.BackgroundTransparency = 0.2
+addAllBtn.Text = "🐉 Add All Pets"
+addAllBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+addAllBtn.TextSize = 16
+addAllBtn.Font = Enum.Font.GothamBold
+addAllBtn.Parent = petTab
+
+local addCorner = Instance.new("UICorner")
+addCorner.CornerRadius = UDim.new(0, 10)
+addCorner.Parent = addAllBtn
+
+-- Список петов в инвентаре
+local petListFrame = Instance.new("ScrollingFrame")
+petListFrame.Size = UDim2.new(1, 0, 0.6, 0)
+petListFrame.Position = UDim2.new(0, 0, 0.35, 0)
+petListFrame.BackgroundColor3 = Color3.fromRGB(20, 15, 35)
+petListFrame.BackgroundTransparency = 0.3
+petListFrame.BorderSizePixel = 1
+petListFrame.BorderColor3 = Color3.fromRGB(100, 150, 255)
+petListFrame.ScrollBarThickness = 4
+petListFrame.Parent = petTab
+
+local petListCorner = Instance.new("UICorner")
+petListCorner.CornerRadius = UDim.new(0, 6)
+petListCorner.Parent = petListFrame
+
+local inventoryPets = {}
+local petListItems = {}
+
+function updatePetList()
+    for _, item in ipairs(petListItems) do
+        item:Destroy()
+    end
+    petListItems = {}
+    
+    local yOffset = 5
+    for i, pet in ipairs(inventoryPets) do
+        local item = Instance.new("TextLabel")
+        item.Size = UDim2.new(1, -10, 0, 25)
+        item.Position = UDim2.new(0, 5, 0, yOffset)
+        item.BackgroundColor3 = Color3.fromRGB(40, 30, 55)
+        item.BackgroundTransparency = 0.3
+        item.Text = "🐾 " .. pet
+        item.TextColor3 = Color3.fromRGB(200, 200, 255)
+        item.TextSize = 11
+        item.TextXAlignment = Enum.TextXAlignment.Left
+        item.Font = Enum.Font.GothamMedium
+        item.Parent = petListFrame
+        
+        local itemCorner = Instance.new("UICorner")
+        itemCorner.CornerRadius = UDim.new(0, 4)
+        itemCorner.Parent = item
+        
+        -- Кнопка удаления
+        local removeBtn = Instance.new("TextButton")
+        removeBtn.Size = UDim2.new(0, 25, 1, -4)
+        removeBtn.Position = UDim2.new(1, -30, 0, 2)
+        removeBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+        removeBtn.BackgroundTransparency = 0.2
+        removeBtn.Text = "✕"
+        removeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        removeBtn.TextSize = 10
+        removeBtn.Font = Enum.Font.GothamBold
+        removeBtn.Parent = item
+        
+        local remCorner = Instance.new("UICorner")
+        remCorner.CornerRadius = UDim.new(0, 4)
+        remCorner.Parent = removeBtn
+        
+        removeBtn.MouseButton1Click:Connect(function()
+            table.remove(inventoryPets, i)
+            updatePetList()
+        end)
+        
+        table.insert(petListItems, item)
+        yOffset = yOffset + 28
+    end
+    
+    petListFrame.CanvasSize = UDim2.new(0, 0, 0, yOffset + 5)
+end
+
+addAllBtn.MouseButton1Click:Connect(function()
+    local count = 0
+    for _, pet in ipairs(FAKE_PETS) do
+        if not table.find(inventoryPets, pet) then
+            table.insert(inventoryPets, pet)
+            count = count + 1
+        end
+    end
+    
+    updatePetList()
+    petStatus.Text = "✅ Добавлено " .. count .. " петов в инвентарь!"
+    petStatus.TextColor3 = Color3.fromRGB(100, 255, 100)
+    task.wait(2)
+    petStatus.Text = "📦 Всего петов: " .. #inventoryPets
+end)
+
+-- ======================== ВКЛАДКА 3: ЛИЦЕНЗИЯ ========================
+local licenseTab = Instance.new("Frame")
+licenseTab.Size = UDim2.new(1, 0, 1, 0)
+licenseTab.Position = UDim2.new(0, 0, 0, 0)
+licenseTab.BackgroundTransparency = 1
+licenseTab.Visible = false
+licenseTab.Parent = contentContainer
+
+local licenseLabel = Instance.new("TextLabel")
+licenseLabel.Size = UDim2.new(1, 0, 0, 30)
+licenseLabel.Position = UDim2.new(0, 0, 0, 0)
+licenseLabel.BackgroundTransparency = 1
+licenseLabel.Text = "📜 История трейдов (только для тебя)"
+licenseLabel.TextColor3 = Color3.fromRGB(200, 200, 255)
+licenseLabel.TextSize = 13
+licenseLabel.Font = Enum.Font.GothamBold
+licenseLabel.Parent = licenseTab
+
+local licenseFrame = Instance.new("ScrollingFrame")
+licenseFrame.Size = UDim2.new(1, 0, 1, -40)
+licenseFrame.Position = UDim2.new(0, 0, 0.08, 0)
+licenseFrame.BackgroundColor3 = Color3.fromRGB(20, 15, 35)
+licenseFrame.BackgroundTransparency = 0.3
+licenseFrame.BorderSizePixel = 1
+licenseFrame.BorderColor3 = Color3.fromRGB(100, 150, 255)
+licenseFrame.ScrollBarThickness = 4
+licenseFrame.Parent = licenseTab
+
+local licenseCorner = Instance.new("UICorner")
+licenseCorner.CornerRadius = UDim.new(0, 6)
+licenseCorner.Parent = licenseFrame
+
+local licenseHistory = {}
+local licenseItems = {}
+
+function updateLicense()
+    for _, item in ipairs(licenseItems) do
+        item:Destroy()
+    end
+    licenseItems = {}
+    
+    local yOffset = 5
+    for i, entry in ipairs(licenseHistory) do
+        local item = Instance.new("TextLabel")
+        item.Size = UDim2.new(1, -10, 0, 20)
+        item.Position = UDim2.new(0, 5, 0, yOffset)
+        item.BackgroundColor3 = Color3.fromRGB(40, 30, 55)
+        item.BackgroundTransparency = 0.2
+        item.Text = entry
+        item.TextColor3 = Color3.fromRGB(200, 200, 255)
+        item.TextSize = 10
+        item.TextXAlignment = Enum.TextXAlignment.Left
+        item.Font = Enum.Font.GothamMedium
+        item.Parent = licenseFrame
+        
+        local itemCorner = Instance.new("UICorner")
+        itemCorner.CornerRadius = UDim.new(0, 4)
+        itemCorner.Parent = item
+        
+        table.insert(licenseItems, item)
+        yOffset = yOffset + 23
+    end
+    
+    licenseFrame.CanvasSize = UDim2.new(0, 0, 0, yOffset + 5)
+end
+
+-- Функция добавления записи в лицензию
+function addLicenseEntry(trader, pets)
+    local petList = table.concat(pets, ", ")
+    local displayName = trader
+    if replacedPlayer and newNick and trader == replacedPlayer then
+        displayName = newNick
+    end
+    local entry = "📤 " .. displayName .. " → " .. Player.Name .. ": " .. petList
+    table.insert(licenseHistory, 1, entry)
+    if #licenseHistory > 20 then
+        table.remove(licenseHistory)
+    end
+    updateLicense()
+end
+
+-- ======================== СИМУЛЯЦИЯ ТРЕЙДА ========================
+-- Функция для отправки фейк-трейда
+function sendFakeTrade(targetPlayer)
+    if #inventoryPets == 0 then
+        return false, "Нет петов в инвентаре!"
+    end
+    
+    -- Копируем петов для трейда
+    local tradePets = {}
+    for i = 1, math.min(4, #inventoryPets) do
+        table.insert(tradePets, inventoryPets[i])
+    end
+    
+    -- Удаляем из инвентаря
+    for _, pet in ipairs(tradePets) do
+        local index = table.find(inventoryPets, pet)
+        if index then
+            table.remove(inventoryPets, index)
+        end
+    end
+    updatePetList()
+    
+    -- Добавляем в лицензию
+    local traderName = targetPlayer
+    if replacedPlayer and newNick and targetPlayer == replacedPlayer then
+        traderName = newNick
+    end
+    addLicenseEntry(targetPlayer, tradePets)
+    
+    return true, "Трейд с " .. traderName .. " выполнен!"
+end
+
+-- ======================== ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ========================
+local function switchTab(tabName)
+    nickTab.Visible = false
+    petTab.Visible = false
+    licenseTab.Visible = false
+    
+    if tabName == "📝 Ники" then nickTab.Visible = true
+    elseif tabName == "🐉 Петы" then petTab.Visible = true
+    elseif tabName == "📊 Лицензия" then licenseTab.Visible = true
+    end
+    
+    for name, btn in pairs(tabButtons) do
+        if name == tabName then
+            btn.BackgroundColor3 = Color3.fromRGB(80, 50, 150)
+            btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        else
+            btn.BackgroundColor3 = Color3.fromRGB(20, 15, 35)
+            btn.TextColor3 = Color3.fromRGB(180, 180, 200)
+        end
+    end
+end
+
+for tabName, btn in pairs(tabButtons) do
+    btn.MouseButton1Click:Connect(function()
+        switchTab(tabName)
+    end)
+end
+
+-- ======================== ПЕРЕТАСКИВАНИЕ ========================
+local dragging = false
+local dragStart = nil
+local startPos = nil
+
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+        mainFrame.ZIndex = 100
+    end
+end)
+
+header.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+        mainFrame.ZIndex = 1
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        mainFrame.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- ======================== ИНИЦИАЛИЗАЦИЯ ========================
+switchTab("📝 Ники")
+updatePetList()
+updateLicense()
+
+-- Добавляем тестовую запись в лицензию
+addLicenseEntry("TestPlayer", {"Mega Shadow Dragon", "Frost Dragon"})
+
+print("✅ Adopt Me Visual Loaded!")
+print("⚠️ ВСЁ ТОЛЬКО ВИЗУАЛЬНО! Другие игроки НИЧЕГО не видят!")
+print("📌 Петы существуют только локально!")
+
+-- ======================== ХОТКЕЙ ДЛЯ ТРЕЙДА ========================
+-- Можно использовать /trade [ник] в чате для симуляции
+game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest.OnClientEvent:Connect(function(message)
+    if string.sub(message, 1, 6) == "/trade" then
+        local target = string.sub(message, 8)
+        if target ~= "" then
+            local success, msg = sendFakeTrade(target)
+            print(msg)
+        end
+    end
+end)
